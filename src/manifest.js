@@ -1,5 +1,39 @@
-const isRecord = (value) =>
-  value !== null && typeof value === "object" && !Array.isArray(value);
+const isRecord = (value) => {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    return false;
+  }
+
+  const prototype = Object.getPrototypeOf(value);
+  if (prototype !== Object.prototype && prototype !== null) return false;
+  if (Object.getOwnPropertySymbols(value).length > 0) return false;
+
+  const descriptors = Object.getOwnPropertyDescriptors(value);
+  return Object.values(descriptors).every((descriptor) =>
+    Object.prototype.hasOwnProperty.call(descriptor, "value")
+  );
+};
+
+const isSafeArray = (value, maximum) => {
+  if (!Array.isArray(value) ||
+      Object.getPrototypeOf(value) !== Array.prototype ||
+      value.length > maximum ||
+      Object.getOwnPropertySymbols(value).length > 0) {
+    return false;
+  }
+
+  const keys = Object.keys(value);
+  if (keys.length !== value.length) return false;
+
+  const descriptors = Object.getOwnPropertyDescriptors(value);
+  for (let index = 0; index < value.length; index += 1) {
+    const descriptor = descriptors[index];
+    if (!descriptor ||
+        !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
+      return false;
+    }
+  }
+  return true;
+};
 
 const isText = (value, maxLength) =>
   typeof value === "string" &&
@@ -16,25 +50,19 @@ const isPermission = (value) =>
   /^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$/.test(value);
 
 const hasUniqueItems = (items) => new Set(items).size === items.length;
-const isStringList = (value, predicate) =>
-  Array.isArray(value) &&
+const isStringList = (value, predicate, maximum = 100) =>
+  isSafeArray(value, maximum) &&
   value.every(predicate) &&
   hasUniqueItems(value);
 
 const hasOnlyKeys = (value, allowed) =>
   Object.keys(value).every((key) => allowed.includes(key));
 
-/**
- * Validate the public metadata contract for a Katia plugin.
- *
- * This function is pure. It does not authenticate publishers, verify package
- * hashes or signatures, grant permissions, load files, or execute plugin code.
- */
-export function validatePluginManifest(manifest) {
+const validate = (manifest) => {
   const errors = [];
 
   if (!isRecord(manifest)) {
-    return { valid: false, errors: ["manifest_must_be_object"] };
+    return { valid: false, errors: ["manifest_must_be_plain_object"] };
   }
 
   if (!hasOnlyKeys(manifest, [
@@ -50,7 +78,7 @@ export function validatePluginManifest(manifest) {
     errors.push("invalid_plugin_id");
   }
   if (!isText(manifest.version, 64) ||
-      !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?$/.test(manifest.version)) {
+      !/^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z.-]+)?$/.test(manifest.version)) {
     errors.push("invalid_plugin_version");
   }
   if (!isText(manifest.name, 100)) {
@@ -65,15 +93,14 @@ export function validatePluginManifest(manifest) {
     errors.push("invalid_plugin_permissions");
   }
 
-  if (!Array.isArray(manifest.actions) || manifest.actions.length === 0 ||
-      manifest.actions.length > 50) {
+  if (!isSafeArray(manifest.actions, 50) || manifest.actions.length === 0) {
     errors.push("invalid_plugin_actions");
   } else {
     const actionIds = [];
 
     for (const action of manifest.actions) {
       if (!isRecord(action)) {
-        errors.push("action_must_be_object");
+        errors.push("action_must_be_plain_object");
         continue;
       }
 
@@ -110,4 +137,20 @@ export function validatePluginManifest(manifest) {
   }
 
   return { valid: errors.length === 0, errors: [...new Set(errors)] };
+};
+
+/**
+ * Validate the public metadata contract for a Katia plugin.
+ *
+ * This function is pure. It does not authenticate publishers, verify package
+ * hashes or signatures, grant permissions, load files, or execute plugin code.
+ * It accepts only plain JSON-like objects and rejects accessors and sparse arrays.
+ */
+export function validatePluginManifest(manifest) {
+  try {
+    return validate(manifest);
+  } catch {
+    // Malformed proxies or exotic objects must fail closed, never escape validation.
+    return { valid: false, errors: ["manifest_structure_invalid"] };
+  }
 }
