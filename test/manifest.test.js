@@ -77,3 +77,56 @@ test("rejects invalid semantic versions", () => {
   manifest.version = "latest";
   assert.ok(validatePluginManifest(manifest).errors.includes("invalid_plugin_version"));
 });
+
+
+test("rejects class instances and inherited manifest properties", () => {
+  class Manifest {
+    constructor() { Object.assign(this, validManifest()); }
+  }
+  assert.equal(validatePluginManifest(new Manifest()).valid, false);
+
+  const inherited = Object.create(validManifest());
+  assert.equal(validatePluginManifest(inherited).valid, false);
+});
+
+test("rejects accessor properties without invoking their getters", () => {
+  const manifest = validManifest();
+  let invoked = false;
+  Object.defineProperty(manifest, "name", {
+    enumerable: true,
+    get() {
+      invoked = true;
+      throw new Error("getter must not run");
+    }
+  });
+
+  const result = validatePluginManifest(manifest);
+  assert.equal(result.valid, false);
+  assert.equal(invoked, false);
+});
+
+test("rejects sparse permission and action arrays", () => {
+  const permissions = validManifest();
+  permissions.permissions = new Array(1);
+  assert.ok(validatePluginManifest(permissions).errors.includes("invalid_plugin_permissions"));
+
+  const actions = validManifest();
+  actions.actions = new Array(1);
+  assert.ok(validatePluginManifest(actions).errors.includes("invalid_plugin_actions"));
+});
+
+test("bounds permission declarations and rejects accessor array entries", () => {
+  const oversized = validManifest();
+  oversized.permissions = Array.from({ length: 101 }, (_, index) => `permission.${index}`);
+  assert.ok(validatePluginManifest(oversized).errors.includes("invalid_plugin_permissions"));
+
+  const accessor = validManifest();
+  const list = ["profile.read"];
+  Object.defineProperty(list, "0", {
+    enumerable: true,
+    configurable: true,
+    get() { throw new Error("array getter must not run"); }
+  });
+  accessor.permissions = list;
+  assert.ok(validatePluginManifest(accessor).errors.includes("invalid_plugin_permissions"));
+});
