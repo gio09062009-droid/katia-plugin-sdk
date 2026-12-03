@@ -1,0 +1,13 @@
+{
+  "name": "@katia/plugin-sdk",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TypeScript contract declarations for the Katia Plugin Ecosystem manifest v1.",
+  "type": "module",
+  "types": "./types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts"
+    }
+  }
+}
