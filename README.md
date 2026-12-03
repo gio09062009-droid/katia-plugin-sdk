@@ -50,3 +50,9 @@ if (!result.valid) {
 - El manifiesto no debe contener secretos ni datos personales.
 
 El Worker, Runtime y Store todavía necesitan adaptadores autenticados e integración probada antes de cualquier uso real.
+
+## Robustez del validador
+
+El validador acepta objetos planos con forma JSON y rechaza propiedades heredadas, getters/setters, símbolos, arrays dispersos y estructuras exóticas. Cada lista de permisos admite como máximo 100 elementos y el manifiesto admite hasta 50 acciones.
+
+Esta validación comprueba metadatos y consistencia estructural; no autentica al publicador, no verifica firmas ni hashes de paquetes y no convierte el plugin en seguro para ejecutarlo.
