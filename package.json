@@ -1,0 +1,12 @@
+{
+  "name": "katia-plugin-sdk",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Katia Plugin SDK manifest contract and validation helpers",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "check": "node --check src/manifest-validator.js",
+    "test": "node --test"
+  }
+}
