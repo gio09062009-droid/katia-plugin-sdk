@@ -78,7 +78,7 @@ const validate = (manifest) => {
     errors.push("invalid_plugin_id");
   }
   if (!isText(manifest.version, 64) ||
-      !/^(0|[1-9]\d*)\\.(0|[1-9]\d*)\\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?$/.test(manifest.version)) {
+      !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?$/.test(manifest.version)) {
     errors.push("invalid_plugin_version");
   }
   if (!isText(manifest.name, 100)) {
