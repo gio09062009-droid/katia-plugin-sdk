@@ -2,8 +2,9 @@
  * These types are compile-time guidance only; validate untrusted bytes at runtime.
  */
 
+declare const pluginPermissionBrand: unique symbol;
 export type PluginPermissionV1 = string & {
-  readonly __katiaPermissionV1?: unique symbol;
+  readonly [pluginPermissionBrand]?: true;
 };
 
 export type JsonPrimitive = string | number | boolean | null;
